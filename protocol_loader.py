@@ -340,6 +340,9 @@ def _term_to_copland(term):
     if ctor == 'att' and isinstance(body, list) and len(body) == 2:
         return f'att( {body[0]}, {_term_to_copland(body[1])} )'
 
+    if ctor == 'prov' and isinstance(body, dict):
+        return f'prov( {_term_to_copland(body)} )'
+
     return ctor or '?'
 
 

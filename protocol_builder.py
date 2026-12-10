@@ -75,6 +75,12 @@ def _make_measurement_term(term):
             return None
         return {'TERM_CONSTRUCTOR': 'att', 'TERM_BODY': [body[0], inner]}
 
+    elif ctor == 'prov' and isinstance(body, dict):
+        inner = _make_measurement_term(body)
+        if inner is None:
+            return None
+        return {'TERM_CONSTRUCTOR': 'prov', 'TERM_BODY': inner}
+
     return term
 
 
@@ -240,6 +246,10 @@ def _walk(term, ctx, path=None):
 
             return [{'type': 'asp', 'label': asp_id,
                      'style': 'default', 'term_path': term_path}]
+
+    # ── prov: provenance block (transparent in the flow; the CVM adds the events)
+    elif ctor == 'prov':
+        return _walk(body, ctx, path + ['TERM_BODY'])
 
     # ── att: remote attestation ───────────────────────────────────────────────
     elif ctor == 'att':
