@@ -246,3 +246,14 @@ def term_bpar(split: str, t1: dict, t2: dict) -> dict:
         "TERM_CONSTRUCTOR": "bpar",
         "TERM_BODY": [split, t1, t2],
     }
+
+
+def term_prov(t: dict) -> dict:
+    """
+    Provenance block: the CVM measures its own executable and inputs, then
+    measures each ASP binary in t right before running it (cvm/docs/prov_design.md).
+    """
+    return {
+        "TERM_CONSTRUCTOR": "prov",
+        "TERM_BODY": t,
+    }

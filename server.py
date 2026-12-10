@@ -398,6 +398,29 @@ def term_bpar(split: str, t1: str, t2: str) -> str:
     return json.dumps(cvm.term_bpar(split, d1, d2))
 
 
+@mcp.tool()
+def term_prov(t: str) -> str:
+    """
+    Wrap a Copland term in a provenance block.
+
+    The CVM records its own executable digest, version and input digests, then
+    measures each ASP binary inside t immediately before invoking it; each
+    measurement sits beside the ASP's evidence as (meas a) < a. Appraising the
+    prov:* events needs goldens from a trusted source (e.g. a blessed run).
+
+    Args:
+        t: Copland term JSON string.
+
+    Returns:
+        Copland term JSON string.
+    """
+    try:
+        d = json.loads(t)
+    except json.JSONDecodeError as e:
+        return json.dumps({"error": f"Invalid term JSON: {e}"})
+    return json.dumps(cvm.term_prov(d))
+
+
 # ---------------------------------------------------------------------------
 # ASP discovery tool
 # ---------------------------------------------------------------------------
@@ -460,6 +483,7 @@ def list_protocols() -> str:
 def run_protocol(
     protocol_id: str,
     push_to_dashboard: bool = True,
+    prov: bool = False,
 ) -> str:
     """
     Run a named protocol from the registry and return appraisal results.
@@ -472,6 +496,10 @@ def run_protocol(
         protocol_id:        ID of the protocol to run (use list_protocols to see options).
         push_to_dashboard:  If True (default), POST results to the dashboard at
                             http://localhost:5050/api/push so the UI updates live.
+        prov:               If True, wrap the protocol's term in a provenance
+                            block (term_prov). The prov:* events then appear
+                            in the evidence; without injected goldens their
+                            appraisal fails closed.
 
     Returns:
         JSON string with:
@@ -510,6 +538,10 @@ def run_protocol(
     if 'prepare' in proto:
         req_dict = req if isinstance(req, dict) else json.loads(req)
         req_dict = proto['prepare'](req_dict) or req_dict
+        req = json.dumps(req_dict)
+    if prov:
+        req_dict = req if isinstance(req, dict) else json.loads(req)
+        req_dict['TERM'] = cvm.term_prov(req_dict['TERM'])
         req = json.dumps(req_dict)
 
     raw = run_attestation(manifest, req)
